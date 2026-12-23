@@ -47,15 +47,35 @@
   }
 
   /* ---------------------------- opening things ---------------------------- */
+  /* a web page, shown in the new tab inside a sandboxed frame: no script, no network. Never as a blob of its own: a blob has
+     the origin of the OS, and a script in the page could then write files through it */
+  const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+  function montrePage(w, chemin, html) {
+    const d = w.document, bande = d.createElement('p'), cadre = d.createElement('iframe');
+    d.title = chemin.split('/').pop(); d.documentElement.lang = 'fr';
+    d.body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;background:#fff';
+    bande.textContent = 'Aperçu sans JavaScript ni image en ligne · ' + chemin;
+    bande.style.cssText = 'margin:0;padding:6px 12px;font:12px system-ui,sans-serif;color:#444;background:#eee;border-bottom:1px solid #ccc';
+    cadre.setAttribute('sandbox', ''); cadre.title = d.title; cadre.style.cssText = 'flex:1;width:100%;border:0';
+    cadre.srcdoc = '<!doctype html><meta http-equiv="Content-Security-Policy" content="' + PAGE_CSP + '">' + html;
+    d.body.replaceChildren(bande, cadre);
+  }
   /* the file beside a fiche, opened in a new tab (fetched with the page's token, if any) */
   async function ouvrirBrut(chemin, b) {
     const w = window.open('', '_blank');
     try {
       const r = await fetch('/local/files/raw?path=' + encodeURIComponent(chemin), { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { statut: r.status });
+      if (/\.html?$/i.test(chemin)) {
+        if (!w) throw new Error('fenêtre bloquée');
+        return montrePage(w, chemin, await r.text());
+      }
       const u = URL.createObjectURL(await r.blob());
       if (w) w.location.href = u; else location.href = u;
-    } catch (e) { if (w) w.close(); b.textContent = 'Fichier introuvable'; b.disabled = true; }
+    } catch (e) {
+      if (w) w.close();
+      b.textContent = e.statut === 404 ? 'Fichier introuvable' : 'Aperçu impossible'; b.disabled = !!e.statut;
+    }
   }
   const ouvrir = chemin => { if (chemin) window.SM4RTCalque.ouvrir(chemin, charge); };
   /* a link of a file, read from the file's own folder: a fiche opens above the page, an address opens as it is */
