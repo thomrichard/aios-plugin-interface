@@ -786,9 +786,9 @@ async function saveFile({ path: rel, content, base, force }) {
 }
 function serveRaw(req, res, rel) {
   const t = editorTarget(rel), type = RAW_TYPES[path.extname(t.rel).toLowerCase()];
-  if (!type) throw httpError(400, 'Seuls les images, les polices et les PDF s’affichent ici');
+  if (!type) throw httpError(400, 'Seuls les images, les polices, les PDF et les pages HTML s’affichent ici');
   if (t.st.size > RAW_MAX) throw httpError(413, 'Fichier trop lourd pour l’aperçu');
-  res.writeHead(200, { 'Content-Type': type, 'Content-Length': t.st.size, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': t.st.size, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox" });
   fs.createReadStream(t.abs).pipe(res);
 }
 
@@ -884,7 +884,8 @@ function writeNote(q) {
 
 /* ---------------------------- ASSETS: the files served raw (images, fonts, PDF) ---------------------------- */
 const ASSET_TYPES = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.pdf': 'application/pdf' };
-const RAW_TYPES = { ...IMAGE_TYPES, ...ASSET_TYPES };
+/* a web page (.html) too, for « Voir la page » of the Bureau: always with the sandbox of serveRaw, so its scripts never run */
+const RAW_TYPES = { ...IMAGE_TYPES, ...ASSET_TYPES, '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8' };
 
 /* ---------------------------- PROJETS: reading a project file (projets/) ----------------------------
    AIOS: a project file (header type: projet) has its header and its parts, ## Jalons, ## Tâches, ## Décisions,
