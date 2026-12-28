@@ -20,6 +20,7 @@
     { "label": "USA ET", "tz": "America/New_York" },
     { "label": "LONDRES", "tz": "Europe/London" }
   ],
+  "exceptionsSecrets": [],
   "readers": { "claudeCode": "auto" },
   "email": { "enabled": false, "command": "gws" },
   "partnerHints": "sponsor|collab|partner|brand|affiliate|deal|invoice|pitch|opportunit",

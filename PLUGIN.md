@@ -24,6 +24,7 @@ Le contrat (le numéro `contrat` de l'en-tête) dit quels formats de fichiers el
 |---|---|
 | L'interface | `plugins/interface/`, sur `http://localhost:50000` |
 | Tes réglages (port, accueil, lanceur…), gardés d'une version à l'autre | `systeme/interface/os-config.json`, par-dessus `plugins/interface/os-config.json` |
+| Les fiches à montrer malgré un nom qui ressemble à un secret | `"exceptionsSecrets"` dans `systeme/interface/os-config.json` (`README.md`, « Sécurité ») |
 | Ce qu'elle tire de tes tableaux (départements, routines, applications) | `plugins/interface/config/`, `plugins/interface/snapshots/routines.json`, refaits à chaque démarrage et à chaque actualisation (`lib/aios.cjs`) |
 | Le service qui la garde allumée | `plugins/interface/service.py` (ou `systeme/scripts/interface.py`, qui lui passe la main) |
 | Les pages et les routes des autres plugins | `plugins/<nom>/web/` sur `/plugins/<nom>/`, `plugins/<nom>/routes.js` sur `/local/<nom>/…` |

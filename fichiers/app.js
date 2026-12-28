@@ -133,14 +133,35 @@
     const d = await api('/local/files');
     if (d.error && !d.files?.length) { $('tree').innerHTML = `<p class="side-note">${esc(d.error)}</p>`; return; }
     /* nothing moved since the last look: leave the list alone (an open filter menu stays open) */
-    const sig = (d.files || []).map(f => f.p + ':' + f.m + ':' + f.s).join('\n') + '\n' + (d.dirs || []).join('\n');
+    const sig = (d.files || []).map(f => f.p + ':' + f.m + ':' + f.s).join('\n') + '\n' + (d.dirs || []).join('\n') + '\n' + (d.masques || []).map(x => x.p).join('\n');
     if (sig === S.sig) { if (!S.doc) paintRecent(); return; }
     S.sig = sig;
     S.files = d.files || []; S.byPath = new Map(S.files.map(f => [f.p, f])); S.dirs = new Set(d.dirs || []); S.caches = new Set(d.caches || []); S.root = d.root || S.root; S.loaded = true;
+    paintMasques(d.masques || []);
     if (S.firstVisit) { for (const p of S.dirs) if (/^domaines\/[^/]+$/.test(p)) S.open.add(p); S.firstVisit = false; }
     paintFilters(); paintSide(); if (!S.doc) paintRecent();
     if (S.doc && !S.byPath.has(S.doc.path)) checkDisk();
   }
+  /* the files hidden because their name looks like a secret: how many, which ones, and how to show a fiche caught by
+     mistake ("exceptionsSecrets", os-config.json). Never their content. A real key file has no way in (x.e is empty). */
+  function paintMasques(list) {
+    const n = list.length, box = $('masques'), s = n > 1 ? 's' : '';
+    box.hidden = !n;
+    if (!n) return;
+    const rangs = [...list].sort((a, b) => !a.e - !b.e || a.p.localeCompare(b.p, 'fr', { numeric: true })), exemple = rangs.find(x => x.e);
+    box.querySelector('summary').textContent = `${n} fichier${s} masqué${s}`;
+    box.querySelector('.m-corps').innerHTML = `<p>${n > 1 ? 'Leur nom ressemble' : 'Son nom ressemble'} à celui d’un secret (une clé, un mot de passe) : l’interface ne ${n > 1 ? 'les ' : 'l’'}ouvre pas et ${n > 1 ? 'les' : 'le'} laisse hors de ses listes.</p>`
+      + (exemple ? `<p>C’est une fiche normale ? Ajoute-la dans <code>systeme/interface/os-config.json</code>, ou copie la demande pour ton agent :</p><pre>"exceptionsSecrets": [${esc(JSON.stringify(exemple.e))}]</pre>` : '')
+      + rangs.slice(0, 200).map(x => `<div class="m-rang"><span class="m-nom" title="${esc(x.p)}">${esc(baseName(x.p))}<small>${esc(dirOf(x.p) || 'racine')}</small></span>`
+        + (x.e ? `<button type="button" data-exception="${esc(x.e)}" title="Copier la demande à coller dans la discussion avec ton agent">Copier la demande</button>` : '<span class="m-cle" title="Un fichier de clés, ou un format qui peut en contenir : aucune exception ne l’ouvre">Toujours masqué</span>') + '</div>').join('')
+      + (n > 200 ? `<p>Et ${n - 200} de plus.</p>` : '');
+  }
+  $('masques').onclick = e => {
+    const b = e.target.closest('[data-exception]'); if (!b) return;
+    const quoi = b.dataset.exception, texte = `Dans systeme/interface/os-config.json, ajoute ${JSON.stringify(quoi)} à la liste "exceptionsSecrets" (crée-la si elle manque), sans toucher au reste. ${quoi.endsWith('/') ? 'Ce dossier contient des fiches normales, pas des clés' : 'C’est une fiche normale, pas un fichier de clés'} : l’interface peut le montrer.`;
+    const rate = () => toast('La copie n’a pas marché : ajoute ' + quoi + ' à la main.', 'bad');
+    navigator.clipboard ? navigator.clipboard.writeText(texte).then(() => toast('Demande copiée : colle-la dans la discussion avec ton agent.', 'ok'), rate) : rate();
+  };
   function paintFilters() {
     for (const [field, tous] of Object.entries(FIELDS)) {
       const box = $('f-' + field), counts = new Map(); let total = 0;

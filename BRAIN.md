@@ -131,5 +131,5 @@ Il lit `memoryDir` et `memoryIndex` dans `workspace.json` et n'appelle jamais de
 
 - **La carte est vide :** `root` est vide ou faux. Corrige-le, puis appuie sur « Actualiser », en bas du menu de gauche.
 - **La recherche dit qu'elle ne répond pas :** le moteur scanne encore un gros workspace, ou `brainPort` est pris. Surveille le terminal où tourne `node server.js`.
-- **Un fichier ne s'ouvre pas dans la visionneuse :** il est binaire, fait plus de 500 Ko, est hors du workspace, ou son nom ressemble à un secret. Tout ça est voulu.
+- **Un fichier ne s'ouvre pas dans la visionneuse :** il est binaire, fait plus de 500 Ko, est hors du workspace, ou son nom ressemble à un secret. Tout ça est voulu. Une fiche masquée à cause de son nom se montre avec `"exceptionsSecrets"` (`README.md`, « Sécurité »).
 - **Trop de nœuds :** retire des dossiers de `visibleRoots` ; ils se replient chacun en un seul nœud.

@@ -82,7 +82,7 @@ const server = http.createServer(async (req, res) => {
       const rel = String(url.searchParams.get('path') || '');
       const abs = inside(r.root, rel);
       if (!abs) return sendJSON(res, { error: 'Introuvable' }, 404);
-      if (scan.isSecret(path.relative(r.root, abs).replace(/\\/g, '/'))) return sendJSON(res, { error: 'Ce fichier ressemble à un secret : la visionneuse ne l’affiche pas.' }, 403);
+      if (scan.isSecretFile(abs)) return sendJSON(res, { error: 'Ce fichier ressemble à un secret : la visionneuse ne l’affiche pas.' }, 403);
       let st; try { st = fs.statSync(abs); } catch { return sendJSON(res, { error: 'Introuvable' }, 404); }
       if (!st.isFile()) return sendJSON(res, { error: 'Ce n’est pas un fichier' }, 400);
       const ext = path.extname(abs).toLowerCase();
