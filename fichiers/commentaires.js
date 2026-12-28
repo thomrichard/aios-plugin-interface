@@ -172,7 +172,7 @@
       return pv.contains(r.commonAncestorContainer) && r.toString().trim() ? r : null;
     }
     function paintBubble() {
-      const r = commentable() && reading() && !S.edition ? selRange() : null;
+      const r = commentable() && reading() ? selRange() : null;
       if (!r) { bubble.hidden = true; return; }
       const rects = r.getClientRects(), last = rects[rects.length - 1] || r.getBoundingClientRect(), box = pvPane.getBoundingClientRect();
       bubble.hidden = false;
@@ -343,7 +343,7 @@
           out.push(`<div class="n-sep"><b>Passages introuvables</b><span>Le texte a changé : ces passages ne se retrouvent plus. Le commentaire reste ; surligne le nouveau passage, puis « Rattacher ».</span></div>`);
           out.push(...orphans.map(c => card(c, { orphan: true })));
         }
-        if (!list.length && !N.draft && ctx.textDoc() && !S.doc.generated) out.push(`<p class="n-empty">Aucun commentaire. ${S.doc.kind === 'md' ? 'Surligne un passage du texte, puis « Commenter ».' : ''}</p>`);
+        if (!list.length && !N.draft && ctx.textDoc() && !S.doc.generated) out.push(`<p class="n-empty">Aucun commentaire. ${S.doc.kind !== 'md' ? '' : reading() ? 'Surligne un passage du texte, puis « Commenter ».' : 'Pour commenter un passage, passe en « Aperçu », puis surligne-le.'}</p>`);
       } else {
         const byFile = new Map();
         for (const c of N.all) { if (!byFile.has(c.fiche)) byFile.set(c.fiche, []); byFile.get(c.fiche).push(c); }
@@ -488,7 +488,7 @@
       /* the styled view was drawn again */
       rendered: schedule,
       /* reading or writing, preview or Markdown */
-      mode() { if (S.edition) bubble.hidden = true; schedule(); },
+      mode() { bubble.hidden = true; schedule(); },
       refresh, count: countFor
     };
   };
