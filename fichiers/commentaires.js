@@ -5,7 +5,9 @@
    with a little text before and after; at each drawing of the view the page looks for it again in the text (spaces and
    line breaks do not count) and paints it with the CSS Custom Highlight API, so the page's own text is never wrapped
    or changed. A passage no longer found is shown apart, never lost. « Envoyer à l’agent » builds the request to paste to
-   the agent, with the comments marked « à calibrer » grouped apart for /calibrate. app.js creates it with its pieces. */
+   the agent, with the comments marked « à calibrer » grouped apart for /calibrate. app.js creates it with its pieces.
+   What is being written is kept in the browser, file by file, until it is saved or cancelled: opening another file,
+   another page or closing the tab never loses it. */
 (() => {
   'use strict';
   window.FilesNotes = ctx => {
@@ -26,6 +28,16 @@
     const reading = () => !!S.doc && S.doc.kind === 'md' && (ctx.modeNow() === 'preview' || ctx.modeNow() === 'split');
     const when = s => { const d = new Date(String(s || '').replace(' ', 'T')); return isNaN(d) ? '' : ctx.ago(d.getTime()); };
     const panel = $('notes'), body = $('n-body');
+
+    /* ---------------- what is being written, kept until saved or cancelled ----------------
+       brouillons: a new comment, by file; retouches: a comment being changed, by id */
+    const kept = (k, key) => (store.get(k, null) || {})[key];
+    function keep(k, key, v) { const all = store.get(k, null) || {}; if (v === undefined) delete all[key]; else all[key] = v; store.set(k, all); }
+    function keepDraft() {
+      const d = N.draft; if (!d || !S.doc) return;
+      keep('brouillons', S.doc.path, d.texte.trim() ? { ancre: d.ancre, texte: d.texte, calibrer: d.calibrer } : undefined);
+    }
+    function dropDraft() { if (S.doc) keep('brouillons', S.doc.path); N.draft = null; }
 
     /* ---------------- the text of the view, and where each character comes from ----------------
        human: the text as read, a line break between blocks; key: the same without any space, each of its
@@ -97,8 +109,10 @@
       if (!S.doc || S.doc.kind !== 'md' || !reading()) { paintHighlights(); return; }
       N.ranges.clear(); N.pos.clear(); N.orphans.clear();
       const list = mine().filter(c => c.citation), again = [];
-      if (list.length) {
+      const drawn = N.draft && N.draft.ancre;
+      if (list.length || drawn) {
         const ix = indexText();
+        if (drawn) N.draft.range = locate(N.draft.ancre, ix)?.range || null;
         for (const c of list) {
           const hit = locate(c, ix);
           if (!hit) { N.orphans.add(c.id); continue; }
@@ -197,17 +211,22 @@
         range = r.cloneRange();
         getSelection().removeAllRanges();
       }
-      N.draft = { ancre, range }; N.editing = ''; N.scope = 'fiche'; bubble.hidden = true;
-      setOpen(true); paint(); paintHighlights();
+      /* a comment already begun keeps its words, on the new passage */
+      N.draft = { ancre, range, texte: N.draft?.texte || '', calibrer: !!N.draft?.calibrer }; N.editing = ''; N.scope = 'fiche'; bubble.hidden = true;
+      keepDraft();
+      setOpen(true); paint(); paintHighlights(); showRange(range);
       body.querySelector('.composer textarea')?.focus();
     }
     async function saveDraft(card) {
       const texte = card.querySelector('textarea').value.trim();
       if (!texte) { card.querySelector('textarea').focus(); toast('Écris d’abord ton commentaire.'); return; }
       const d = N.draft; if (!d || !S.doc) return;
-      const r = await send({ action: 'ajouter', fiche: S.doc.path, texte, ancre: d.ancre, calibrer: card.querySelector('input[type=checkbox]').checked });
+      const fiche = S.doc.path;
+      const r = await send({ action: 'ajouter', fiche, texte, ancre: d.ancre, calibrer: card.querySelector('input[type=checkbox]').checked });
       if (!r) return;
-      N.draft = null;
+      keep('brouillons', fiche);
+      if (S.doc?.path !== fiche) { toast('Commentaire enregistré', 'ok'); return; }
+      N.draft = null; paintCount();
       const made = r.commentaires.filter(c => c.fiche === S.doc.path).pop();
       if (made) N.active = made.id;
       paintHighlights(); paint();
@@ -217,11 +236,12 @@
       const texte = card.querySelector('textarea').value.trim();
       if (!texte) { toast('Le commentaire est vide : « Résoudre » le retire.'); return; }
       if (!(await send({ action: 'modifier', id, texte }))) return;
-      N.editing = ''; paint();
+      keep('retouches', id); if (N.editing === id) N.editing = ''; paint();
     }
     async function resolve(id) {
       const c = N.all.find(x => x.id === id); if (!c) return;
       if (!(await send({ action: 'retirer', ids: [id] }))) return;
+      keep('retouches', id);
       clearTimeout(N.undoTimer); N.undo = c; N.undoTimer = setTimeout(() => { N.undo = null; paint(); }, 9000);
       if (N.active === id) N.active = '';
       paint(); paintHighlights();
@@ -240,14 +260,16 @@
       getSelection().removeAllRanges();
       if (await send(req)) { N.scope = 'fiche'; activate(id); toast('Commentaire rattaché', 'ok'); }
     }
+    /* brings a passage into sight, when the panel or the scroll hides it */
+    function showRange(r) {
+      if (!r || ctx.modeNow() === 'source') return;
+      const rect = r.getBoundingClientRect(), box = pvPane.getBoundingClientRect();
+      if (rect.top < box.top + 40 || rect.bottom > box.bottom - 40) pvPane.scrollTo({ top: pvPane.scrollTop + rect.top - box.top - Math.min(pvPane.clientHeight / 3, 120), behavior: 'smooth' });
+    }
     function activate(id, scrollText = true) {
       N.active = id; paintHighlights(); paint();
       body.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      const r = N.ranges.get(id);
-      if (scrollText && r && ctx.modeNow() !== 'source') {
-        const rect = r.getBoundingClientRect(), box = pvPane.getBoundingClientRect();
-        if (rect.top < box.top + 40 || rect.bottom > box.bottom - 40) pvPane.scrollTo({ top: pvPane.scrollTop + rect.top - box.top - pvPane.clientHeight / 3, behavior: 'smooth' });
-      }
+      if (scrollText) showRange(N.ranges.get(id));
     }
     async function goTo(id) {
       const c = N.all.find(x => x.id === id); if (!c) return;
@@ -266,11 +288,12 @@
       if (on) paint();
     }
     function paintCount() {
-      const n = mine().length, btn = $('notes-btn');
+      const n = mine().length, btn = $('notes-btn'), begun = !!N.draft?.texte.trim();
       btn.hidden = !S.doc;
-      btn.querySelector('.n-count').textContent = n || '';
+      btn.querySelector('.n-count').textContent = (n || '') + (begun ? ' ✎' : '');
       btn.setAttribute('aria-pressed', !panel.hidden);
       btn.title = n ? `${n} commentaire${n > 1 ? 's' : ''} sur cette fiche` : 'Commenter cette fiche';
+      if (begun) btn.title += ' · un commentaire commencé t’attend';
     }
     const metaLine = c => [when(c.cree), c.maj ? 'modifié' : '', c.envoye ? 'envoyé ' + when(c.envoye) : ''].filter(Boolean).join(' · ');
     function card(c, opts = {}) {
@@ -300,8 +323,8 @@
     function paint() {
       if (panel.hidden) return;
       /* what is being written survives a new drawing */
-      const keep = {}, focused = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.key : '';
-      body.querySelectorAll('[data-key]').forEach(el => keep[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value);
+      const held = {}, focused = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.key : '';
+      body.querySelectorAll('[data-key]').forEach(el => held[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value);
       $('n-scope').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.scope === N.scope));
       const out = [];
       if (N.error) out.push(`<p class="n-error">${esc(N.error)}</p>`);
@@ -338,7 +361,10 @@
       if (html !== N.drawn) {
         N.drawn = html;
         body.innerHTML = html;
-        body.querySelectorAll('[data-key]').forEach(el => { const v = keep[el.dataset.key]; if (v !== undefined) { if (el.type === 'checkbox') el.checked = v; else el.value = v; } });
+        /* a field just drawn takes back what was kept for it */
+        if (N.draft) { held.draft ??= N.draft.texte; held['draft-cal'] ??= N.draft.calibrer; }
+        if (N.editing) held['edit-' + N.editing] ??= kept('retouches', N.editing);
+        body.querySelectorAll('[data-key]').forEach(el => { const v = held[el.dataset.key]; if (v !== undefined) { if (el.type === 'checkbox') el.checked = v; else el.value = v; } });
         if (focused) { const el = body.querySelector(`[data-key="${CSS.escape(focused)}"]`); if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } }
       }
       $('n-send').disabled = !N.all.length;
@@ -351,10 +377,10 @@
       if (b) {
         const act = b.dataset.act;
         if (act === 'whole') startDraft(true);
-        else if (act === 'cancel-draft') { N.draft = null; paint(); paintHighlights(); }
+        else if (act === 'cancel-draft') { dropDraft(); paint(); paintHighlights(); paintCount(); }
         else if (act === 'save-draft') saveDraft(cardEl);
         else if (act === 'edit') { N.editing = id; paint(); body.querySelector(`[data-key="edit-${CSS.escape(id)}"]`)?.focus(); }
-        else if (act === 'cancel-edit') { N.editing = ''; paint(); }
+        else if (act === 'cancel-edit') { keep('retouches', id); N.editing = ''; paint(); }
         else if (act === 'save-edit') saveEdit(cardEl, id);
         else if (act === 'resolve') resolve(id);
         else if (act === 'undo') undo();
@@ -366,11 +392,18 @@
       if (f) { const p = f.dataset.file; if (S.byPath.has(p)) ctx.openFile(p); else toast('Fiche introuvable : ' + p, 'warn'); return; }
       if (id && !e.target.closest('textarea,label') && !cardEl.classList.contains('composer')) goTo(id);
     });
+    body.addEventListener('input', e => {
+      const k = e.target.dataset.key || '';
+      if (k.startsWith('edit-')) { keep('retouches', k.slice(5), e.target.value); return; }
+      if (!N.draft) return;
+      if (k === 'draft') N.draft.texte = e.target.value; else if (k === 'draft-cal') N.draft.calibrer = e.target.checked; else return;
+      keepDraft(); paintCount();
+    });
     body.addEventListener('keydown', e => {
       if (e.target.tagName !== 'TEXTAREA') return;
       const cardEl = e.target.closest('.n-card');
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); cardEl.classList.contains('composer') ? saveDraft(cardEl) : saveEdit(cardEl, cardEl.dataset.id); }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (cardEl.classList.contains('composer')) { N.draft = null; paintHighlights(); } else N.editing = ''; paint(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (cardEl.classList.contains('composer')) { dropDraft(); paintHighlights(); paintCount(); } else { keep('retouches', cardEl.dataset.id); N.editing = ''; } paint(); }
     });
     $('n-scope').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b) { N.scope = b.dataset.scope; paint(); } });
     $('n-close').onclick = () => setOpen(false);
@@ -442,8 +475,16 @@
       /* a new file is open */
       doc() {
         /* on a phone the panel covers the text: it opens only when asked */
-        if (matchMedia('(max-width: 820px)').matches) N.open = false;
-        N.draft = null; N.editing = ''; N.active = ''; N.ranges.clear(); N.pos.clear(); N.orphans.clear(); bubble.hidden = true; panel.hidden = !N.open || !S.doc; document.body.classList.toggle('notes-open', !panel.hidden); paintCount(); paint(); paintHighlights(); schedule(); },
+        if (matchMedia('(max-width: 480px)').matches) N.open = false;
+        const p = S.doc?.path;
+        if (N.path && N.path !== p && (N.draft?.texte.trim() || (N.editing && kept('retouches', N.editing)))) toast('Commentaire gardé : il t’attend sur « ' + ctx.titre(N.path) + ' ».');
+        N.path = p;
+        /* the field on screen belongs to the file before: this one draws its own */
+        body.replaceChildren(); N.drawn = '';
+        const d = p && kept('brouillons', p);
+        N.draft = d ? { ancre: d.ancre || null, range: null, texte: String(d.texte || ''), calibrer: !!d.calibrer } : null;
+        N.editing = mine().find(c => kept('retouches', c.id) !== undefined)?.id || '';
+        N.active = ''; N.ranges.clear(); N.pos.clear(); N.orphans.clear(); bubble.hidden = true; panel.hidden = !N.open || !S.doc; document.body.classList.toggle('notes-open', !panel.hidden); paintCount(); paint(); paintHighlights(); schedule(); },
       /* the styled view was drawn again */
       rendered: schedule,
       /* reading or writing, preview or Markdown */
