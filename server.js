@@ -552,7 +552,7 @@ function applyTarget(file, page) {
   f = path.resolve(f);
   let st; try { st = fs.statSync(f); } catch (_) { throw new Error('fichier introuvable : ' + f); }
   if (!st.isFile()) throw new Error('ce n’est pas un fichier : ' + f);
-  if (scan.isSecret(f.replace(/\\/g, '/'))) throw new Error('ce fichier ressemble à un secret : il n’est pas modifié');
+  if (scan.isSecretFile(f)) throw new Error('ce fichier ressemble à un secret : il n’est pas modifié');
   return f;
 }
 function applyPrompt({ page, file, notes, title, comments }) {
@@ -621,8 +621,9 @@ async function appsWithStatus() {
 /* ---------------------------- FILES: the editor (fichiers/) ----------------------------
    AIOS: the Fichiers tab lists every file of the workspace with its header, opens one, searches the text
    and saves an edit. It never touches a file outside the workspace, in a hidden folder, in this OS folder,
-   or that looks like a secret. A save refuses a file that index.py generates and a file that changed on disk
-   since it was opened, then runs systeme/scripts/index.py so the indexes and views follow. */
+   or that looks like a secret, unless "exceptionsSecrets" (os-config.json) names it (engine/scan.js).
+   A save refuses a file that index.py generates and a file that changed on disk since it was opened, then
+   runs systeme/scripts/index.py so the indexes and views follow. */
 const FILES_SKIP = new Set(['node_modules', '__pycache__', 'venv', 'os-runs']);
 const FILES_MAX = 20000, READ_MAX = 900 * 1024, RAW_MAX = 25 * 1024 * 1024;
 const TEXT_EXT = new Set(['.md', '.markdown', '.txt', '.json', '.jsonl', '.js', '.mjs', '.cjs', '.ts', '.html', '.htm', '.css', '.py', '.yaml', '.yml', '.toml', '.csv', '.tsv', '.xml',
@@ -647,6 +648,7 @@ function readHeader(text) {
   }
   return out;
 }
+const SECRET_MSG = 'Le nom de ce fichier ressemble à celui d’un secret : l’éditeur ne l’ouvre pas. Si c’est une fiche, « fichiers masqués », en bas de la liste de Fichiers, dit comment la montrer';
 function editorTarget(rel, mustExist = true) {
   const root = workspaceRoot();
   if (!root) throw httpError(400, 'Aucun workspace défini (config/workspace.json)');
@@ -655,7 +657,7 @@ function editorTarget(rel, mustExist = true) {
   if (!abs || abs === root) throw httpError(404, 'Introuvable');
   const r = path.relative(root, abs).split(path.sep).join('/');
   if (abs === KIT || abs.startsWith(KIT + path.sep) || r.split('/').some(s => s.startsWith('.') || FILES_SKIP.has(s))) throw httpError(403, 'Ce fichier n’est pas dans ceux de l’éditeur');
-  if (scan.isSecret(r)) throw httpError(403, 'Ce fichier ressemble à un secret : l’éditeur ne l’ouvre pas');
+  if (scan.isSecret(r)) throw httpError(403, SECRET_MSG);
   if (!mustExist) return { abs, rel: r, root };
   /* the same checks on the real path: a link, or other capitals on a Mac, never reach past them */
   let real; try { real = fs.realpathSync.native(abs); } catch (_) { throw httpError(404, 'Introuvable'); }
@@ -663,7 +665,7 @@ function editorTarget(rel, mustExist = true) {
   if (!real.startsWith(realRoot + path.sep)) throw httpError(403, 'Ce fichier mène hors du workspace');
   const rr = path.relative(realRoot, real).split(path.sep).join('/');
   if (real === realKit || real.startsWith(realKit + path.sep) || rr.split('/').some(s => s.startsWith('.') || FILES_SKIP.has(s))) throw httpError(403, 'Ce fichier n’est pas dans ceux de l’éditeur');
-  if (scan.isSecret(rr)) throw httpError(403, 'Ce fichier ressemble à un secret : l’éditeur ne l’ouvre pas');
+  if (scan.isSecret(rr)) throw httpError(403, SECRET_MSG);
   const st = fs.statSync(real);
   if (!st.isFile()) throw httpError(400, 'Ce n’est pas un fichier');
   return { abs: real, rel: r, root, st };
@@ -673,7 +675,7 @@ const headerCache = new Map();
 function listFiles() {
   const root = workspaceRoot();
   if (!root) return { error: 'Aucun workspace défini (config/workspace.json)', files: [], dirs: [] };
-  const files = [], dirs = [], seen = new Set();
+  const files = [], dirs = [], masques = [], seen = new Set();
   const walk = (dir, rel) => {
     let entries; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
     for (const e of entries) {
@@ -681,7 +683,9 @@ function listFiles() {
       if (e.name.startsWith('.') || FILES_SKIP.has(e.name) || e.isSymbolicLink()) continue;
       const abs = path.join(dir, e.name), r = rel ? rel + '/' + e.name : e.name;
       if (e.isDirectory()) { if (abs === KIT) continue; dirs.push(r); walk(abs, r); continue; }
-      if (!e.isFile() || scan.isSecret(r)) continue;
+      if (!e.isFile()) continue;
+      /* hidden, but never in silence: Fichiers shows the names (p), and what to add to "exceptionsSecrets" (e) */
+      if (scan.isSecret(r)) { masques.push({ p: r, e: scan.exceptionFor(r) }); continue; }
       let st; try { st = fs.statSync(abs); } catch (_) { continue; }
       const k = kindOf(r), f = { p: r, s: st.size, m: Math.round(st.mtimeMs), k };
       if (generatedFile(r)) f.g = 1;
@@ -701,7 +705,7 @@ function listFiles() {
   };
   walk(root, '');
   for (const k of headerCache.keys()) if (!seen.has(k)) headerCache.delete(k);
-  return { root, files, dirs, truncated: files.length >= FILES_MAX };
+  return { root, files, dirs, masques, truncated: files.length >= FILES_MAX };
 }
 function readForEditor(rel) {
   const t = editorTarget(rel), kind = kindOf(t.rel);

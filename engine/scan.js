@@ -7,6 +7,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { reglages } = require('../lib/aios.cjs');
 
 const KIT = path.resolve(__dirname, '..');
 const CONFIG_DIR = path.join(KIT, 'config');
@@ -35,9 +36,52 @@ const EXCLUDE_DIRS = new Set([
 const EXCLUDE_FILES = /^(thumbs\.db|desktop\.ini|\.ds_store|~\$|\.syncthing\.)/i;
 const MD_MAX_READ = 1024 * 1024; // markdown files above 1 MB are not read for links
 
-// Secret-looking files: always local only, never shown in the file viewer.
+/* Secret-looking files: always local only, never shown in the file viewer. The path alone decides, so a fiche called
+   jardin-secret-x.md looks like one too. "exceptionsSecrets" (os-config.json) names the ones to show: a path, a folder
+   ending with "/", or a file name alone, wherever it is (« Valider » moves a file out of outbox/).
+   An exception never opens a real key file: only the document formats of EXCEPTION_EXT can have one, and never a name
+   of KEY_RE. A folder or a name clears itself only: the rest of the path is still checked, so an api-keys.md put in
+   that folder stays hidden. Every reading and every writing goes through isSecret (a path relative to the workspace)
+   or isSecretFile (a path on the disk, which follows links). */
 const SECRET_RE = /(^|\/)\.env(\.|$)|\.pem$|\.key$|\.p12$|\.pfx$|(^|[-_./])secrets?([-_.]|$)|credential|token\.json$|apikey|api[-_]?keys?\b|id_rsa|id_ed25519|\.kdbx$/i;
-function isSecret(rel) { return SECRET_RE.test(rel); }
+const KEY_RE = /(^|\/)\.env|\.(pem|key|p12|pfx|kdbx)(\.|$)|token\.json|id_rsa|id_ed25519/i;
+const EXCEPTION_EXT = new Set(['.md', '.markdown', '.pdf', '.html', '.htm', '.docx', '.pptx', '.vtt', '.srt', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif']);
+const canExcept = rel => !KEY_RE.test(rel) && (rel.endsWith('/') || EXCEPTION_EXT.has(path.extname(rel).toLowerCase()));
+/* the list is read again after a second: a change needs no restart */
+let exceptionsRead = { at: 0, list: [] };
+function exceptions() {
+  if (Date.now() - exceptionsRead.at > 1000) {
+    let raw = []; try { raw = reglages().exceptionsSecrets; } catch { }
+    exceptionsRead = { at: Date.now(), list: (Array.isArray(raw) ? raw : []).filter(x => typeof x === 'string').map(x => x.trim().normalize('NFC').replace(/\\/g, '/').replace(/^(\.?\/)+/, '')).filter(Boolean) };
+  }
+  return exceptionsRead.list;
+}
+function isSecret(rel) {
+  if (!SECRET_RE.test(rel)) return false;
+  if (!canExcept(rel)) return true;
+  const r = rel.normalize('NFC'), list = exceptions();
+  if (list.includes(r)) return false;
+  const dir = list.filter(x => x.endsWith('/') && r.startsWith(x)).sort((a, b) => b.length - a.length)[0] || '';
+  const name = path.posix.basename(r), rest = r.slice(dir.length);
+  return SECRET_RE.test(!r.endsWith('/') && list.includes(name) ? rest.slice(0, -name.length) : rest);
+}
+/* the same question for a path on the disk: the path as given, then the real one behind a link */
+function isSecretFile(abs) {
+  const root = resolveRoot(workspaceConfig());
+  const under = (p, r) => r && p.startsWith(r + path.sep) ? path.relative(r, p).replace(/\\/g, '/') : null;
+  if (isSecret(under(abs, root) ?? abs.replace(/\\/g, '/'))) return true;
+  let real, realRoot = null;
+  try { real = fs.realpathSync(abs); if (root) realRoot = fs.realpathSync(root); } catch { return false; }
+  return isSecret(under(real, realRoot) ?? path.basename(real));
+}
+/* what to write in "exceptionsSecrets" to show this hidden file: the file (its name alone in outbox/, which it leaves
+   once validated), or the folder when only the folder's name is the reason; '' when no exception can open it */
+function exceptionFor(rel) {
+  if (!canExcept(rel)) return '';
+  if (SECRET_RE.test(path.posix.basename(rel))) return path.posix.dirname(rel) === 'outbox' ? path.posix.basename(rel) : rel;
+  for (let i = rel.indexOf('/'); i >= 0; i = rel.indexOf('/', i + 1)) if (!SECRET_RE.test(rel.slice(i + 1))) return rel.slice(0, i + 1);
+  return rel;
+}
 
 function loadConfig() {
   const ws = workspaceConfig();
@@ -299,7 +343,7 @@ function search(model, cfg, q, limit) {
     : { path: x.dir.rel, name: x.dir.name, type: 'dir', files: x.dir.files, dept: deptOf(x.dir.rel + '/', x.dir.name, cfg), layer: layerOf(x.dir.rel + '/', cfg), access: accessOf(x.dir.rel + '/', cfg) });
 }
 
-module.exports = { KIT, CONFIG_DIR, runScan, expandDir, search, isSecret, resolveRoot, workspaceConfig, loadConfig, deptOf };
+module.exports = { KIT, CONFIG_DIR, runScan, expandDir, search, isSecret, isSecretFile, exceptionFor, resolveRoot, workspaceConfig, loadConfig, deptOf };
 
 if (require.main === module) {
   const r = runScan();
