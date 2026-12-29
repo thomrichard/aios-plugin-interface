@@ -83,12 +83,13 @@ body.resizing{cursor:col-resize;user-select:none}
 
 /* ---------- the open file ---------- */
 #main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
-#empty{flex:1;display:grid;place-items:center;padding:30px;overflow:auto}
+/* minmax(0,1fr): a very long summary is cut with an ellipsis, it does not push the page out of sight */
+#empty{flex:1;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:30px;overflow:auto}
 .empty-in{width:min(580px,100%)}
 .kick{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--texte-pale);margin:0 0 8px}
 #empty h1{font:600 28px var(--police-titre);letter-spacing:-.02em;margin:0 0 10px;color:var(--texte)}
 .lede{color:var(--texte-doux);font-size:14px;line-height:1.6;margin:0 0 30px}
-#recent{display:grid;gap:2px}
+#recent{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .recent{display:flex;align-items:center;gap:10px;height:auto;padding:10px;border:0;border-bottom:1px solid var(--bord);border-radius:0;background:transparent;text-align:left}
 .recent:hover{background:var(--surface-2);border-color:var(--bord)}.recent .ic{display:grid;color:var(--texte-pale)}
 .recent .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.recent .nm{color:var(--texte);font-size:13.5px}

@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { reglages } = require('../lib/aios.cjs');
+const { reglages, dossiersVisibles } = require('../lib/aios.cjs');
 
 const KIT = path.resolve(__dirname, '..');
 const CONFIG_DIR = path.join(KIT, 'config');
@@ -115,7 +115,8 @@ function loadConfig() {
   overrides.sort((a, b) => (b.prefix || '').length - (a.prefix || '').length);
   const skillDirs = (ws.skillDirs || []).map(d => String(d).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')).filter(Boolean);
   const routerDoc = String(ws.routerDoc || 'AGENTS.md').replace(/\\/g, '/');
-  const spine = new Set(['', ...(ws.visibleRoots || [])].map(d => String(d).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')));
+  const racine = resolveRoot(ws);
+  const spine = new Set(['', ...(racine ? dossiersVisibles(racine, ws.visibleRoots) : ws.visibleRoots || [])].map(d => String(d).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')));
   return { ws, dep, apps, agentRoster, overrides, skillDirs, routerDoc, spine, warnings };
 }
 

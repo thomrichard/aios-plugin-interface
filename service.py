@@ -238,6 +238,16 @@ def node():
     return chemin
 
 
+def chemins():
+    """Le PATH du service : le tien, sans les dossiers qui ne vivent que le temps d'une session (le tri est celui du socle)."""
+    sys.path.insert(0, os.path.join(RACINE, "systeme", "scripts"))
+    try:
+        from routines import path_routine
+        return path_routine()
+    except ImportError:  # un socle d'avant ce tri
+        return os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")
+
+
 def installer_mac(essai):
     contenu = plistlib.dumps({
         "Label": NOM,
@@ -252,7 +262,7 @@ def installer_mac(essai):
         "StandardOutPath": JOURNAL,
         "StandardErrorPath": JOURNAL,
         # launchd part avec un PATH minimal : on garde le tien, pour que le lanceur trouve claude.
-        "EnvironmentVariables": {"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")},
+        "EnvironmentVariables": {"PATH": chemins()},
     })
     if essai:
         print(f"Écrirait {PLIST} :\n{contenu.decode()}")
@@ -269,7 +279,7 @@ def installer_linux(essai):
     contenu = "\n".join([
         "[Unit]", "Description=SM4RT, l'interface de l'AIOS", "",
         "[Service]", f'WorkingDirectory={INTERFACE}', f'ExecStart="{node()}" "{SERVEUR}"',
-        "Restart=always", "RestartSec=30", f'Environment="PATH={os.environ.get("PATH", "/usr/bin:/bin")}"',
+        "Restart=always", "RestartSec=30", f'Environment="PATH={chemins()}"',
         f"StandardOutput=append:{JOURNAL}", f"StandardError=append:{JOURNAL}", "",
         "[Install]", "WantedBy=default.target", "",
     ])

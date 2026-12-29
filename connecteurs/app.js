@@ -152,11 +152,13 @@
     $('agents').innerHTML = [['tous', 'Tous'], ...presents.map(a => [a, nomAgent(a)])].map(o => `<button type="button" data-agent="${esc(o[0])}" aria-pressed="${o[0] === S.agent}">${esc(o[1])}</button>`).join('');
 
     const vues = filtrees(), max = Math.max(1, ...tous.map(a30));
+    /* a square-root scale: one tool called a thousand times must not flatten every other bar */
+    const largeur = (n, m) => n ? Math.max(3, Math.round(100 * Math.sqrt(n / m))) : 0;
     if (!vues.some(c => c.id === S.sel)) S.sel = (vues[0] || tous[0] || {}).id || '';
     $('detail').hidden = !vues.length;
     $('cartes').innerHTML = vues.length ? vues.map(c => {
       const u = c.usage, vieux = retester(c), semaine = !vieux && u && u.a7 === 0;
-      const appels = u ? `<span class="jauge"><i style="width:${Math.round(100 * u.a30 / max)}%"></i></span>${u.a30} appels · 30 j` : `<span class="jauge"></span>${c.commandes.length ? 'non mesuré' : 'non compté'}`;
+      const appels = u ? `<span class="jauge" title="Échelle resserrée : le chiffre à droite fait foi"><i style="width:${largeur(u.a30, max)}%"></i></span>${u.a30} appels · 30 j` : `<span class="jauge"></span>${c.commandes.length ? 'non mesuré' : 'non compté'}`;
       return `<button type="button" class="carte" data-connecteur="${esc(c.id)}" aria-pressed="${c.id === S.sel}" style="--m:${M(c).c}">
         <span class="carte-haut"><span class="pt"></span><span class="etiquette">${esc(M(c).nom)}</span>${pips(c)}<span class="badges">${vieux ? '<span class="badge attention">À RETESTER</span>' : ''}${semaine ? '<span class="badge">PAS CETTE SEMAINE</span>' : ''}</span></span>
         <span class="carte-nom">${esc(c.nom)}</span>
