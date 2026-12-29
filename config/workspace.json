@@ -1,5 +1,5 @@
 {
-  "_note": "Branché sur l'AIOS : l'interface est le plugin plugins/interface/, et root vaut « ../.. », le dossier qui contient plugins/. visibleRoots est refait à chaque démarrage par lib/aios.cjs. Le kit ne se cartographie jamais lui-même.",
+  "_note": "Branché sur l'AIOS : l'interface est le plugin plugins/interface/, et root vaut « ../.. », le dossier qui contient plugins/. visibleRoots : les dossiers ouverts sur la carte, en plus de ceux de domaines/, que lib/aios.cjs ajoute à la lecture sans rien écrire ici. Le kit ne se cartographie jamais lui-même.",
   "root": "../..",
   "routerDoc": "AGENTS.md",
   "instructionDocs": [

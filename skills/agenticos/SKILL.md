@@ -61,7 +61,7 @@ L'icône d'actualisation (en haut à droite dans le second cerveau) lance les de
 | Des fichiers atterrissent dans le mauvais domaine | une règle de `config/departments.json` est mal formée ou a une clé inconnue | lis les lignes `Attention :` que le scan affiche, corrige la règle (BRAIN.md, étape 2), actualise |
 | La recherche « ne répond pas » | le moteur scanne encore un gros workspace, ou `brainPort` est pris | attends, ou change `brainPort` et redémarre |
 | Un fichier ne s'ouvre pas dans la visionneuse | binaire, plus de 500 Ko, hors du workspace, ou nom qui ressemble à un secret | c'est normal |
-| Une fiche manque dans Projets, le Bureau, Fichiers ou l'Outbox | son nom ressemble à un secret : « fichiers masqués », en bas de Fichiers, la cite | ajoute-la à `"exceptionsSecrets"` dans `systeme/interface/os-config.json` (README.md, Sécurité), sans redémarrer |
+| Une fiche manque dans Projets, le Bureau, Fichiers ou l'Outbox | son nom ressemble à un secret : « fichiers masqués », en bas de Fichiers, la cite | ajoute-la à `"exceptionsSecrets"` dans `systeme/interface/os-config.json` (PLUGIN.md, « Une fiche masquée à cause de son nom »), sans redémarrer |
 | Une carte du deck ou « Appliquer tous les commentaires » dit qu'il n'y a pas de lanceur | `"runner.command"` vide, ou utilise encore `{skill}` | mets le gabarit de la v2 (WIRING.md) |
 | Une exécution échoue | la commande n'est pas dans le PATH, ou l'agent a besoin d'une connexion | lis le journal dans `os-runs/`, lance la commande une fois à la main |
 | Les skills ou les routines affichent « non mesuré » | pas de journal d'usage ni de lecteur de journaux | USAGE.md |

@@ -180,7 +180,7 @@
       if (r.installee && r.skill && r.existe === false) alertes.push({ k: 'mal', signe: '✕', texte: r.nom + ' lance une skill qui n’existe pas', sous: 'skills/' + r.skill + '/ est introuvable : elle plantera à chaque passage', cle: r.cle, onglet: 'appels' });
       if (r.programmee && r.installee && !r.ailleurs) {   /* a server routine's line arrives later, with the synchro */
         const att = dernierAttendu(r, new Date(now - 15 * 6e4));
-        if (att && !r.passages.some(p => Date.parse(p.debut) >= att - 10 * 6e4)) alertes.push({ k: 'attention', signe: '?', texte: r.nom + ' n’a pas tourné', sous: 'attendue ' + relatif(att, auj) + ', rien dans journal/routines.jsonl : le planificateur la lance-t-il ?', cle: r.cle, onglet: 'historique' });
+        if (att && !r.passages.some(p => Date.parse(p.debut) >= att - 10 * 6e4)) alertes.push({ k: 'attention', signe: '?', texte: r.nom + ' n’a pas tourné', sous: 'attendue ' + relatif(att, auj) + ', rien dans journal/routines.jsonl. Le planificateur l’a-t-il ? python3 systeme/scripts/routines.py etat le dit ; installer ' + r.cle + ' la remet', cle: r.cle, onglet: 'historique' });
       }
     }
     if (alertes.length) h += `<div class="alertes"><b>À regarder <small>${alertes.length}</small></b>${alertes.map(a => `<div class="alerte"><i class="${a.k}" aria-hidden="true">${a.signe}</i><span>${esc(a.texte)}<small>${esc(a.sous)}</small></span><button type="button" class="btn petit" data-a="voir" data-cle="${esc(a.cle)}" data-onglet="${a.onglet}"${a.p ? ` data-p="${esc(a.p)}"` : ''}>${a.btn || 'Voir'}</button></div>`).join('')}</div>`;

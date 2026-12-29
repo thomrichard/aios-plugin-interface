@@ -24,8 +24,8 @@ Le contrat (le numéro `contrat` de l'en-tête) dit quels formats de fichiers el
 |---|---|
 | L'interface | `plugins/interface/`, sur `http://localhost:50000` |
 | Tes réglages (port, accueil, lanceur…), gardés d'une version à l'autre | `systeme/interface/os-config.json`, par-dessus `plugins/interface/os-config.json` |
-| Les fiches à montrer malgré un nom qui ressemble à un secret | `"exceptionsSecrets"` dans `systeme/interface/os-config.json` (`README.md`, « Sécurité ») |
-| Ce qu'elle tire de tes tableaux (départements, routines, applications) | `plugins/interface/config/`, `plugins/interface/snapshots/routines.json`, refaits à chaque démarrage et à chaque actualisation (`lib/aios.cjs`) |
+| Les fiches à montrer malgré un nom qui ressemble à un secret | `"exceptionsSecrets"` dans `systeme/interface/os-config.json` (plus bas, « Une fiche masquée à cause de son nom ») |
+| Ce qu'elle tire de tes tableaux (départements, routines, applications) | `departments.json` et `apps.json` dans `plugins/interface/config/`, `plugins/interface/snapshots/routines.json`, refaits à chaque démarrage et à chaque actualisation (`lib/aios.cjs`) |
 | Le service qui la garde allumée | `plugins/interface/service.py` (ou `systeme/scripts/interface.py`, qui lui passe la main) |
 | Les pages et les routes des autres plugins | `plugins/<nom>/web/` sur `/plugins/<nom>/`, `plugins/<nom>/routes.js` sur `/local/<nom>/…` |
 | 1 question d'installation | `questions.md` |
@@ -63,6 +63,16 @@ Quand l'utilisateur dit « débranche le plugin interface ». Ton AIOS continue 
 
 **Depuis une interface qui arrivait avec le socle (`interface/`).** La mise à jour du socle du 18 décembre 2026 retire `interface/`. Si `git pull socle main` s'arrête sur des conflits dans `interface/` (des fichiers que ton AIOS avait modifiés : les réglages générés, `os-config.json`), lance `python3 systeme/scripts/plugins.py maj` : il range ce que tu avais changé dans `archives/interface/`, garde tes réglages dans `systeme/interface/os-config.json`, pose le plugin, reprend ses données, puis il te dit de finir la fusion (`git commit --no-edit`). Le service suit : `python3 plugins/interface/service.py installer`.
 
+## Une fiche masquée à cause de son nom
+
+L'interface ne montre jamais un fichier dont le nom ressemble à un secret (`.env`, clés, tokens, identifiants). Le nom seul décide : une fiche `projets/jardin-secret-x.md` est masquée aussi, partout. En bas de Fichiers, « N fichiers masqués » dit lesquels. Pour en montrer un, ajoute-le à `"exceptionsSecrets"` dans `systeme/interface/os-config.json` ; pas besoin de relancer :
+
+```json
+"exceptionsSecrets": ["projets/jardin-secret-x.md", "domaines/contenu/jardin-secret-x/", "jardin-secret-x.pdf"]
+```
+
+Trois formes : un chemin depuis la racine de l'AIOS ; un dossier, avec `/` à la fin ; un nom de fichier seul, où qu'il soit (utile pour un fichier d'`outbox/`, que « Valider » déplace). Un dossier ou un nom ne lève que son propre mot : un `api-keys.md` posé dans ce dossier reste masqué. Une exception n'ouvre jamais un fichier de clés : seuls les documents (Markdown, PDF, HTML, Word, PowerPoint, sous-titres, images) y ont droit.
+
 ## Ses guides
 
-`README.md` (le kit), `MODIFS.md` (tout ce qui change par rapport au kit de Jay), `BRAIN.md`, `ROUTINES.md`, `USAGE.md`, `WIRING.md`, `OAUTH.md`, et la skill `skills/agenticos/SKILL.md` pour la modifier ou la réparer.
+`MODIFS.md` (tout ce qui change par rapport au kit de Jay), `BRAIN.md`, `ROUTINES.md`, `USAGE.md`, `WIRING.md`, `OAUTH.md`, et la skill `skills/agenticos/SKILL.md` pour la modifier ou la réparer.
