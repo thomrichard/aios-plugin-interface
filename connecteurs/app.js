@@ -24,6 +24,8 @@
     autre: { nom: 'Autre', c: 'var(--texte-pale)', poids: 0, regle: 'Une méthode absente de l’ordre de branchement' }
   };
   const AGENTS_CONNUS = ['claude', 'codex', 'gemini'];
+  /* a sentence of the table: its `code` shows as code */
+  const avecCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
   const nomAgent = id => ({ claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }[id] || id.charAt(0).toUpperCase() + id.slice(1));
   const S = {
     d: null, vue: location.hash === '#entretien' ? 'entretien' : 'catalogue', q: '',
@@ -91,7 +93,7 @@
   const demandeInscris = h => 'Inscris ' + h.serveur + ' dans systeme/connexions.md, après une vraie lecture : sa méthode, pourquoi on s’en sert, les agents, la date du test, et « ' + h.serveur + ' » dans la colonne Commande.';
   const demandeRetire = c => 'Je veux retirer la connexion ' + c.nom + ' de systeme/connexions.md : aucun appel depuis 7 jours. Montre-moi ce que ça enlève (sa ligne, sa configuration dans mes agents), puis attends mon accord avant de supprimer quoi que ce soit.';
   const agentsPresents = () => {
-    const vus = new Set(liste().flatMap(c => c.agents));
+    const vus = new Set(liste().flatMap(c => c.agents).filter(a => a !== 'tous'));
     return [...AGENTS_CONNUS.filter(a => vus.has(a)), ...[...vus].filter(a => !AGENTS_CONNUS.includes(a)).sort()];
   };
 
@@ -127,7 +129,7 @@
     const q = fold(S.q).trim();
     return liste().filter(c => {
       if (S.meth !== 'toutes' && c.methode !== S.meth) return false;
-      if (S.agent !== 'tous' && !c.agents.includes(S.agent)) return false;
+      if (S.agent !== 'tous' && !c.agents.includes(S.agent) && !c.agents.includes('tous')) return false;
       return !q || fold([c.nom, c.pourquoi, M(c).nom, ...c.commandes].join(' ')).includes(q);
     }).sort((a, b) => a30(b) - a30(a) || a.poids - b.poids || a.nom.localeCompare(b.nom));
   }
@@ -162,7 +164,7 @@
       return `<button type="button" class="carte" data-connecteur="${esc(c.id)}" aria-pressed="${c.id === S.sel}" style="--m:${M(c).c}">
         <span class="carte-haut"><span class="pt"></span><span class="etiquette">${esc(M(c).nom)}</span>${pips(c)}<span class="badges">${vieux ? '<span class="badge attention">À RETESTER</span>' : ''}${semaine ? '<span class="badge">PAS CETTE SEMAINE</span>' : ''}</span></span>
         <span class="carte-nom">${esc(c.nom)}</span>
-        <span class="carte-texte">${esc(c.pourquoi || 'Pas de description.')}</span>
+        <span class="carte-texte">${avecCode(c.pourquoi || 'Pas de description.')}</span>
         <span class="commandes">${c.commandes.length ? c.commandes.map(n => `<span>${esc(n)}</span>`).join('') : '<span class="aucune">pas de commande</span>'}</span>
         <span class="carte-bas"><span class="carte-appels">${appels}</span><span class="carte-teste${vieux ? ' vieux' : ''}">${u && u.der ? 'appelé ' + ilYa(ageAppel(u.der)) : c.teste ? 'testé ' + ilYa(ageTest(c.teste)) : 'jamais testé'}</span></span>
       </button>`;
@@ -187,8 +189,8 @@
     t.push(c.commandes.length ? 'L’OS compte les appels au ' + (genreCmd(c) || 'nom') + ' ' + cmd + '.' : 'Colonne Commande vide : l’OS ne peut pas compter ses appels.');
     if (!c.agents.length) t.push('Colonne Agents vide : on ne sait pas pour quels agents il est branché.');
     else {
-      t.push('Branché pour ' + c.agents.map(nomAgent).join(', ') + '.');
-      const manque = AGENTS_CONNUS.filter(a => !c.agents.includes(a));
+      t.push('Branché pour ' + (c.agents.includes('tous') ? 'tous les agents' : c.agents.map(nomAgent).join(', ')) + '.');
+      const manque = AGENTS_CONNUS.filter(a => !c.agents.includes(a) && !c.agents.includes('tous'));
       if ((c.methode === 'mcp' || c.methode === 'api') && manque.length) t.push('Pas encore branché pour ' + manque.map(nomAgent).join(' ni ') + '.');
     }
     return t;
@@ -218,7 +220,7 @@
     el.innerHTML = `
       <div class="d-tete" style="--m:${M(c).c}"><span class="etiquette">${esc(d.chemin)} · ligne ${c.ligne}</span><span class="d-nom">${esc(c.nom)}</span>
         <span class="d-cmd">${c.commandes.length ? esc(genreCmd(c)) + ' <b>' + c.commandes.map(esc).join(', ') + '</b>' : 'pas de commande'}</span>
-        <p class="d-resume">${esc(c.pourquoi || 'Pas de description.')}</p>
+        <p class="d-resume">${avecCode(c.pourquoi || 'Pas de description.')}</p>
         <span class="d-puces"><span class="pastille"><span class="pt"></span>${esc(M(c).nom)}${M(c).poids ? ' · poids ' + M(c).poids + '/4' : ''}</span>${c.agents.length ? `<span class="pastille">${c.agents.map(nomAgent).join(' · ')}</span>` : '<span class="pastille attention">agents non précisés</span>'}</span></div>
       <div class="bloc usage"><div class="usage-tete"><h2>Appels</h2><span class="etiquette">30 derniers jours</span></div>${usage}</div>
       <div class="bloc"><h2>Comment il est branché</h2><ul>${branche(c).map(t => `<li><span class="chevron">&gt;</span><span>${t}</span></li>`).join('')}</ul></div>

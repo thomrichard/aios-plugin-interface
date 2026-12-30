@@ -428,7 +428,7 @@
         `Mes commentaires sur ${new Set(list.map(c => c.fiche)).size > 1 ? 'des fiches' : 'une fiche'}, laissés dans l’onglet Fichiers (${date}). Ils attendent dans systeme/bureau/commentaires.json, chacun avec son id.`,
         '',
         'Pour chaque commentaire : fais le changement demandé dans la fiche, ou dis-moi pourquoi tu ne le fais pas. Ne touche à rien d’autre. Le passage cité vient du texte mis en forme : il peut différer un peu du Markdown.',
-        'Quand un commentaire est traité, retire-le de systeme/bureau/commentaires.json.'
+        'Quand un commentaire est traité, retire-le : python3 systeme/scripts/commentaires.py regler <id> (sans ce script, retire-le de systeme/bureau/commentaires.json).'
       ];
       for (const [p, cs] of groups) {
         out.push('', `## ${p}${cs[0].perdue ? ' (introuvable : déplacée ou archivée ?)' : ''}`, '');
