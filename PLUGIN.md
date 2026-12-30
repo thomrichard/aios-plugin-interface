@@ -16,7 +16,7 @@ Le contrat (le numéro `contrat` de l'en-tête) dit quels formats de fichiers el
 
 - **Elle lit** : `AGENTS.md`, les en-têtes des fiches, `systeme/metadonnees.md`, `routines.md`, `modeles.md`, `connexions.md`, `systeme/bureau/`, `projets/`, `skills/`, `processus/`, `journal/log.md`, `journal/routines.jsonl`, Git, les journaux de Claude Code de ce dossier, et trois lignes de `.env` (`FICHIERS_LOURDS`, `CLAUDE_CODE_OAUTH_TOKEN`, `AGENT`).
 - **Elle écrit elle-même** : une fiche que tu enregistres dans Fichiers (ou dans Projets, avec le plugin projets), les commentaires (`systeme/bureau/commentaires.json`), un retour de skill (`skills/<nom>/feedback.md`), les tableaux de Réglages.
-- **Elle passe par les scripts du socle** : « Valider » (`systeme/scripts/valider.py --fiche`) et le réglage d'une routine (`systeme/scripts/routines.py regler`). Après un enregistrement, elle lance `systeme/scripts/index.py`.
+- **Elle passe par les scripts du socle** : « Valider » (`systeme/scripts/valider.py --fiche`), « Clore le projet » et « Rouvrir le projet » (`systeme/scripts/projet.py`, par `POST /local/projet`, que les plugins peuvent appeler) et le réglage d'une routine (`systeme/scripts/routines.py regler`). Après un enregistrement, elle lance `systeme/scripts/index.py`.
 
 ## Ce qu'elle ajoute
 
