@@ -131,6 +131,7 @@
   }
   async function load() {
     const d = await api('/local/files');
+    if (d.projet) { S.projet = d.projet; if (S.doc) paintEdition(); }
     if (d.error && !d.files?.length) { $('tree').innerHTML = `<p class="side-note">${esc(d.error)}</p>`; return; }
     /* nothing moved since the last look: leave the list alone (an open filter menu stays open) */
     const sig = (d.files || []).map(f => f.p + ':' + f.m + ':' + f.s).join('\n') + '\n' + (d.dirs || []).join('\n') + '\n' + (d.masques || []).map(x => x.p).join('\n');
@@ -353,10 +354,41 @@
   function paintEdition() {
     const d = S.doc, ecrit = !!d && textDoc() && d.editable;
     $('edit').hidden = !ecrit || S.edition;
+    paintClore(ecrit);
     $('modes').hidden = !S.edition || d.kind !== 'md' || !!d.tooBig;
     $('save').hidden = $('cancel').hidden = $('done').hidden = !ecrit || !S.edition;
     /* while writing, the head keeps to what writing needs */
     $('copy-path').hidden = $('open-device').hidden = S.edition;
+  }
+  /* a project's fiche, while reading: « Clore le projet », or « Rouvrir » once it is over. The statuses are those of
+     systeme/metadonnees.md; the header is written like any other save. */
+  const entete = () => /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(src.value);
+  const champ = nom => (new RegExp('^' + nom + ':[ \\t]*(.*)$', 'm').exec(entete()?.[1] || '') || [])[1]?.trim() || '';
+  function paintClore(ecrit) {
+    const b = $('clore'), p = S.projet;
+    b.hidden = !ecrit || S.edition || S.doc.kind !== 'md' || !p?.fin?.length || champ('type') !== 'projet' || !champ('statut');
+    if (b.hidden) return;
+    const clos = p.fin.includes(champ('statut'));
+    b.textContent = clos ? 'Rouvrir le projet' : 'Clore le projet';
+    b.title = clos ? 'Le remettre dans les projets en cours' : 'Le sortir des projets en cours, sans rien effacer';
+  }
+  async function cloreProjet() {
+    const d0 = S.doc, avant = src.value, clos = S.projet.fin.includes(champ('statut')), statut = clos ? S.projet.statuts[0] : S.projet.fin[0];
+    if (!clos) {
+      const taches = [...avant.matchAll(/^[ \t]*[-*+] \[ \][ \t]+(.+)$/gm)].map(m => m[1]), n = taches.length;
+      const k = await ask('Clore ce projet ?', (n ? (n > 1 ? n + ' tâches sont encore ouvertes. Elles restent' : 'Une tâche est encore ouverte. Elle reste') + ' dans la fiche, mais ton agent ne te les rappellera plus : si l’une compte encore, note-la ailleurs avant. ' : '')
+        + 'Le projet sort des projets en cours. Rien n’est effacé, et tu peux le rouvrir ici.', [['cancel', 'Annuler'], ['ok', 'Clore le projet', 'primary']]);
+      if (k !== 'ok' || S.doc !== d0 || src.value !== avant) return;
+    }
+    const fm = entete(), m = /^statut:[ \t]*(.*)$/m.exec(fm[1]), i = fm.index + fm[0].indexOf(fm[1]) + m.index + m[0].length - m[1].length;
+    setText(avant.slice(0, i) + statut + avant.slice(i + m[1].length));
+    $('clore').disabled = true;
+    const ok = await save();
+    $('clore').disabled = false;
+    if (S.doc !== d0) return;
+    if (!ok) { if (src.value !== d0.saved) setText(d0.saved); paintState(); paintEdition(); return; }
+    paintEdition();
+    toast(clos ? 'Projet rouvert' : 'Projet clos', 'ok');
   }
   function ecrire(on) {
     S.edition = on;
@@ -888,6 +920,7 @@
     paintFilters(); paintSide();
   });
   $('edit').onclick = () => ecrire(true);
+  $('clore').onclick = cloreProjet;
   /* Terminé saves, then goes back to reading; Annuler drops what was written since the last save */
   $('done').onclick = async () => { pullNow(); if (dirty() && !(await save())) return; ecrire(false); };
   $('cancel').onclick = async () => {

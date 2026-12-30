@@ -731,7 +731,7 @@ function listFilesForMe() {
     files.push(f);
     const parts = f.p.split('/'); for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
   }
-  return { ...all, files, dirs: all.dirs.filter(d => dirs.has(d)), caches };
+  return { ...all, files, dirs: all.dirs.filter(d => dirs.has(d)), caches, projet: projectStatuses(workspaceRoot()) };
 }
 /* a search in the text of every Markdown and text file: accents and case do not count */
 const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
