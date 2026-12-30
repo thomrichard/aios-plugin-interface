@@ -77,7 +77,7 @@
       : 'Clique ' + quoi + ' pour y entrer, ou le centre pour remonter.';
     $('echelle').innerHTML = fil.map((x, i) => {
       const ici = i === fil.length - 1;
-      return `<button type="button" data-chemin="${esc(x.c)}"${ici ? ' aria-current="step"' : ''} style="color:${ici ? '#E6F1EF' : '#9DB0AC'}"><span class="pt" aria-hidden="true"><i style="color:${i === 0 ? '#F2FBF9' : x.col}"></i></span><span class="num">${i + 1}</span>${esc(i === 0 ? 'La carte' : x.racine ? 'fiches à la racine' : x.n)}</button>`;
+      return `<button type="button" data-chemin="${esc(x.c)}"${ici ? ' aria-current="step"' : ''} style="color:${ici ? '#F8FCFB' : '#CBD8D5'}"><span class="pt" aria-hidden="true"><i style="color:${i === 0 ? '#F2FBF9' : x.col}"></i></span><span class="num">${i + 1}</span>${esc(i === 0 ? 'La carte' : x.racine ? 'fiches à la racine' : x.n)}</button>`;
     }).join('');
     const corps = bulles ? (carte ? 'bulle = domaine ou dossier' : feuille(n) ? 'gemme = fiche' : 'bulle = dossier · on voit dedans avant d’entrer')
       : (carte ? 'galaxie = domaine ou dossier' : feuille(n) ? 'planète = fiche récente · ceinture = les autres' : 'galaxie = dossier · étoile = dossier sans sous-dossier');

@@ -13,48 +13,48 @@ body.avec-menu>#orbite{flex:1 1 0;min-width:0}
 #scene{position:relative;flex:1 1 auto;min-width:0;border-radius:var(--rayon);border:1px solid var(--bord);overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
   --halo:46,230,201;
   /* the Disque draws on this sky; the Galaxie covers it with its canvas */
-  background:radial-gradient(60% 55% at 50% 50%,rgba(var(--halo),.16),transparent 70%),radial-gradient(1px 1px at 12% 20%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 78% 12%,rgba(255,255,255,.4),transparent),radial-gradient(1px 1px at 88% 70%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 30% 84%,rgba(255,255,255,.35),transparent),#030607;color:#E6F1EF}
+  background:radial-gradient(60% 55% at 50% 50%,rgba(var(--halo),.16),transparent 70%),radial-gradient(1px 1px at 12% 20%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 78% 12%,rgba(255,255,255,.4),transparent),radial-gradient(1px 1px at 88% 70%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 30% 84%,rgba(255,255,255,.35),transparent),#030607;color:#F8FCFB}
 #scene:active{cursor:grabbing}
-#vide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#9DB0AC;z-index:7}
-#vide h1{margin:0;font:600 26px var(--police-titre);color:#E6F1EF}
+#vide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#CBD8D5;z-index:7}
+#vide h1{margin:0;font:600 26px var(--police-titre);color:#F8FCFB}
 
 /* ---------------------------- the 3D ---------------------------- */
 #g-scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 #g-scene.main{cursor:pointer}
 #g-etiquettes{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
 .g-etiq{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 7px;border-radius:6px;background:rgba(3,6,7,.55);white-space:nowrap;font:600 13px var(--police-titre);will-change:transform,opacity;transition:opacity .2s}
-.g-etiq span{font:400 10px var(--mono);color:#82968F}
+.g-etiq span{font:400 10px var(--mono);color:#AEBFBA}
 .g-etiq.grande{font-size:15px}
 .g-etiq.fichier{font:400 11px var(--police);color:#C9D7D4}
 .g-etiq.dedans{background:transparent}
-#g-bulle{position:absolute;z-index:8;pointer-events:none;transform:translate(14px,14px);display:flex;flex-direction:column;gap:2px;max-width:280px;padding:7px 10px;border-radius:8px;background:rgba(3,6,7,.88);border:1px solid rgba(148,226,213,.22);font:600 12px var(--police-titre);color:#E6F1EF}
-#g-bulle span{font:400 10px var(--mono);color:#82968F}
+#g-bulle{position:absolute;z-index:8;pointer-events:none;transform:translate(14px,14px);display:flex;flex-direction:column;gap:2px;max-width:280px;padding:7px 10px;border-radius:8px;background:rgba(3,6,7,.88);border:1px solid rgba(148,226,213,.22);font:600 12px var(--police-titre);color:#F8FCFB}
+#g-bulle span{font:400 10px var(--mono);color:#AEBFBA}
 #g-bulle[hidden]{display:none}
 
 /* ---------------------------- the guide, top left ---------------------------- */
 #guide{position:absolute;left:16px;top:14px;z-index:6;pointer-events:none;display:flex;flex-direction:column;gap:10px;max-width:44%;cursor:auto}
-.monter{pointer-events:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 16px 0 14px;border-radius:12px;border:1px solid rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.14);color:#E6F1EF;font:600 15px var(--police-titre);box-shadow:0 0 30px rgba(var(--accent-rgb),.15)}
+.monter{pointer-events:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 16px 0 14px;border-radius:12px;border:1px solid rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.14);color:#F8FCFB;font:600 15px var(--police-titre);box-shadow:0 0 30px rgba(var(--accent-rgb),.15)}
 .monter span:first-child{font-size:18px;color:var(--accent)}
-.monter kbd{margin-left:2px;padding:1px 6px;border-radius:4px;border:1px solid rgba(148,226,213,.3);font:500 10px var(--mono);color:#82968F}
+.monter kbd{margin-left:2px;padding:1px 6px;border-radius:4px;border:1px solid rgba(148,226,213,.3);font:500 10px var(--mono);color:#AEBFBA}
 .niveau{display:flex;flex-direction:column;gap:4px}
-.niveau .etiquette{color:#82968F}
-.niveau h1{margin:0;font:600 20px var(--police-titre);color:#E6F1EF}
-.niveau p{margin:0;font-size:12px;color:#9DB0AC}
+.niveau .etiquette{color:#AEBFBA}
+.niveau h1{margin:0;font:600 20px var(--police-titre);color:#F8FCFB}
+.niveau p{margin:0;font-size:12px;color:#CBD8D5}
 #echelle{display:flex;flex-direction:column;margin-top:2px;pointer-events:auto;align-self:flex-start}
-#echelle button{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 10px 0 0;border:0;background:transparent;color:#82968F;font:400 13px var(--police);text-align:left}
-#echelle button[aria-current=step]{color:#E6F1EF;font-weight:600;cursor:default}
+#echelle button{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 10px 0 0;border:0;background:transparent;color:#AEBFBA;font:400 13px var(--police);text-align:left}
+#echelle button[aria-current=step]{color:#F8FCFB;font-weight:600;cursor:default}
 #echelle button:disabled{cursor:default}
 #echelle .pt{flex:0 0 22px;display:flex;justify-content:center}
 #echelle .pt i{display:block;width:10px;height:10px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}
 #echelle button[aria-current=step] .pt i{width:14px;height:14px;background:currentColor}
-#echelle .num{font:500 10px var(--mono);color:#82968F}
+#echelle .num{font:500 10px var(--mono);color:#AEBFBA}
 #outils{position:absolute;right:16px;top:14px;z-index:6;display:flex;gap:8px;cursor:auto}
-.outil{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(148,226,213,.27);background:rgba(3,6,7,.7);color:#9DB0AC;font:500 11px var(--mono);letter-spacing:.06em}
-.outil:hover{color:#E6F1EF}
-#legende{position:absolute;left:16px;bottom:14px;z-index:5;display:flex;flex-wrap:wrap;gap:6px 12px;max-width:70%;padding:8px 12px;border-radius:10px;background:rgba(3,6,7,.7);border:1px solid rgba(148,226,213,.13);font:400 11px var(--mono);color:#9DB0AC;cursor:auto}
+.outil{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(148,226,213,.27);background:rgba(3,6,7,.7);color:#CBD8D5;font:500 11px var(--mono);letter-spacing:.06em}
+.outil:hover{color:#F8FCFB}
+#legende{position:absolute;left:16px;bottom:14px;z-index:5;display:flex;flex-wrap:wrap;gap:6px 12px;max-width:70%;padding:8px 12px;border-radius:10px;background:rgba(3,6,7,.7);border:1px solid rgba(148,226,213,.13);font:400 11px var(--mono);color:#CBD8D5;cursor:auto}
 #legende span{display:inline-flex;align-items:center;gap:6px}
 #legende i{width:7px;height:7px;border-radius:50%}
-#legende .aide{color:#82968F}
+#legende .aide{color:#AEBFBA}
 
 /* ---------------------------- the panel ---------------------------- */
 #panneau{flex:0 0 380px;min-width:0;box-sizing:border-box;padding:22px;display:flex;flex-direction:column;gap:14px;overflow:auto;transition:flex-basis .25s}

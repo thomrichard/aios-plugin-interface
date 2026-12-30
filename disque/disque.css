@@ -14,16 +14,16 @@
 .calques{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .couronne{position:absolute;border-radius:50%}
 .disque .etq{position:absolute;max-width:210px;padding:2px 7px;border:0;border-radius:6px;background:rgba(3,6,7,.72);color:#F2FBF9;font:600 12px var(--police-titre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.disque .etq.index{font:500 11px var(--mono);color:#9DB0AC;background:transparent}
-.disque .etq.index.on{color:#E6F1EF;background:rgba(3,6,7,.75)}
-.disque .etq.pale{font:500 11px var(--mono);color:#82968F;background:transparent}
+.disque .etq.index{font:500 11px var(--mono);color:#CBD8D5;background:transparent}
+.disque .etq.index.on{color:#F8FCFB;background:rgba(3,6,7,.75)}
+.disque .etq.pale{font:500 11px var(--mono);color:#AEBFBA;background:transparent}
 .disque .etq.mono{font:600 12px var(--mono)}
 .disque .etq.fichier{font:600 12px var(--police);color:#fff}
 .rayon{position:absolute;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rayon span{font:400 11px var(--police);color:#9DB0AC;pointer-events:auto;cursor:pointer}
-.rayon span:hover,.rayon.on span{color:#E6F1EF}
+.rayon span{font:400 11px var(--police);color:#CBD8D5;pointer-events:auto;cursor:pointer}
+.rayon span:hover,.rayon.on span{color:#F8FCFB}
 .rayon.on span{font-weight:600}
-.rayon.groupe span{font:500 10px var(--mono);color:#82968F}
+.rayon.groupe span{font:500 10px var(--mono);color:#AEBFBA}
 .point{position:absolute;border-radius:50%}
 .disque-centre{position:absolute;box-sizing:border-box;padding:6px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;color:#fff;pointer-events:auto;cursor:n-resize}
 .disque-centre.carte{cursor:default}
@@ -35,14 +35,14 @@
 .disque .etq:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* the corner: what the pointer is on, then the cut */
-#survol{position:absolute;right:16px;top:14px;z-index:7;max-width:46%;padding:7px 12px;border-radius:8px;border:1px solid rgba(148,226,213,.27);background:rgba(3,6,7,.82);font:500 12px var(--mono);color:#E6F1EF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#survol{position:absolute;right:16px;top:14px;z-index:7;max-width:46%;padding:7px 12px;border-radius:8px;border:1px solid rgba(148,226,213,.27);background:rgba(3,6,7,.82);font:500 12px var(--mono);color:#F8FCFB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #cote{position:absolute;right:16px;top:56px;z-index:6;display:flex;flex-direction:column;gap:10px;width:236px}
 .cadre{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(3,6,7,.78);border:1px solid rgba(148,226,213,.2)}
-.cadre .etiquette{color:#82968F}
+.cadre .etiquette{color:#AEBFBA}
 #decoupes{display:flex;flex-wrap:wrap;gap:6px}
-#decoupes button{min-height:28px;padding:0 10px;border-radius:9999px;border:1px solid rgba(148,226,213,.27);background:transparent;color:#9DB0AC;font:500 12px var(--police);cursor:pointer}
+#decoupes button{min-height:28px;padding:0 10px;border-radius:9999px;border:1px solid rgba(148,226,213,.27);background:transparent;color:#CBD8D5;font:500 12px var(--police);cursor:pointer}
 #decoupes button[aria-pressed=true]{border-color:rgba(var(--accent-rgb),.7);background:rgba(var(--accent-rgb),.14);color:var(--accent)}
-#decoupe-note{margin:0;font-size:11px;color:#82968F}
+#decoupe-note{margin:0;font-size:11px;color:#AEBFBA}
 
 @media (max-width:900px){
   #cote{width:200px}

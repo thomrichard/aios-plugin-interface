@@ -12,7 +12,7 @@
   --rayon:14px;--rayon-petit:8px;--rail:248px;
   /* night */
   --fond:#060A0B;--panneau-haut:rgba(255,255,255,.042);--panneau-bas:rgba(255,255,255,.014);--surface-2:rgba(255,255,255,.05);--noeud:#091314;--rail-fond:rgba(5,9,10,.86);--code-fond:rgba(0,0,0,.32);
-  --texte:#E6F1EF;--texte-doux:#9DB0AC;--texte-pale:#82968F;
+  --texte:#F8FCFB;--texte-doux:#CBD8D5;--texte-pale:#AEBFBA;
   --ombre:0 12px 32px rgba(0,0,0,.35);
   --ok:#4ADE80;--ok-rgb:74,222,128;--attention:#FBBF24;--attention-rgb:251,191,36;--agent:#B69CFF;--danger:#F87171;
   --grille:.035;--halo:.12;
