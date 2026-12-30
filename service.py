@@ -32,6 +32,13 @@ import sys
 import time
 import urllib.request
 
+# Sous Windows, une sortie lue par un agent part dans un vieux codage (cp1252), qui abîme les accents.
+for flux in (sys.stdout, sys.stderr):
+    try:
+        flux.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):  # pythonw n'a pas de sortie
+        pass
+
 # L'interface est le plugin plugins/interface/ de l'AIOS (2026-12-18) : ce script vit dans son dossier.
 INTERFACE = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(INTERFACE))
@@ -82,7 +89,10 @@ def dossier_du_service(prefixe):
         commande = cle_run(nom_valeur="SM4RT interface" if prefixe == DEFAUT else f"SM4RT interface {prefixe}")
         if commande is None:
             return None
-        m = re.search(r'"([^"]+interface\.py)"', commande)
+        m = re.search(r'"([^"]+[\\/]service\.py)"', commande)
+        if m:
+            return os.path.dirname(m.group(1))
+        m = re.search(r'"([^"]+interface\.py)"', commande)  # l'interface d'avant, qui arrivait avec le socle
         return os.path.dirname(os.path.dirname(os.path.dirname(m.group(1)))) + os.sep + "interface" if m else ""
     unite = os.path.join(UNITES, "sm4rt-interface.service" if prefixe == DEFAUT else f"{nom}.service")
     try:
