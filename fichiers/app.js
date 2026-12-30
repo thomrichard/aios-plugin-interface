@@ -361,7 +361,7 @@
     $('copy-path').hidden = $('open-device').hidden = S.edition;
   }
   /* a project's fiche, while reading: « Clore le projet », or « Rouvrir » once it is over. The statuses are those of
-     systeme/metadonnees.md; the header is written like any other save. */
+     systeme/metadonnees.md; the socle writes the header (POST /local/projet, systeme/scripts/projet.py). */
   const entete = () => /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(src.value);
   const champ = nom => (new RegExp('^' + nom + ':[ \\t]*(.*)$', 'm').exec(entete()?.[1] || '') || [])[1]?.trim() || '';
   function paintClore(ecrit) {
@@ -373,22 +373,21 @@
     b.title = clos ? 'Le remettre dans les projets en cours' : 'Le sortir des projets en cours, sans rien effacer';
   }
   async function cloreProjet() {
-    const d0 = S.doc, avant = src.value, clos = S.projet.fin.includes(champ('statut')), statut = clos ? S.projet.statuts[0] : S.projet.fin[0];
+    const d0 = S.doc, clos = S.projet.fin.includes(champ('statut'));
     if (!clos) {
-      const taches = [...avant.matchAll(/^[ \t]*[-*+] \[ \][ \t]+(.+)$/gm)].map(m => m[1]), n = taches.length;
-      const k = await ask('Clore ce projet ?', (n ? (n > 1 ? n + ' tâches sont encore ouvertes. Elles restent' : 'Une tâche est encore ouverte. Elle reste') + ' dans la fiche, mais ton agent ne te les rappellera plus : si l’une compte encore, note-la ailleurs avant. ' : '')
+      const n = (src.value.match(/^[ \t]*[-*+] \[ \][ \t]+\S/gm) || []).length;
+      const k = await ask('Clore ce projet ?', (n ? (n > 1 ? n + ' tâches sont encore ouvertes. Elles restent' : 'Une tâche est encore ouverte. Elle reste') + ' dans la fiche, mais ton agent ne te ' + (n > 1 ? 'les' : 'la') + ' rappellera plus : si ' + (n > 1 ? 'l’une' : 'elle') + ' compte encore, note-la ailleurs avant. ' : '')
         + 'Le projet sort des projets en cours. Rien n’est effacé, et tu peux le rouvrir ici.', [['cancel', 'Annuler'], ['ok', 'Clore le projet', 'primary']]);
-      if (k !== 'ok' || S.doc !== d0 || src.value !== avant) return;
+      if (k !== 'ok' || S.doc !== d0) return;
     }
-    const fm = entete(), m = /^statut:[ \t]*(.*)$/m.exec(fm[1]), i = fm.index + fm[0].indexOf(fm[1]) + m.index + m[0].length - m[1].length;
-    setText(avant.slice(0, i) + statut + avant.slice(i + m[1].length));
     $('clore').disabled = true;
-    const ok = await save();
+    const r = await post('/local/projet', { chemin: d0.path, action: clos ? 'rouvrir' : 'clore' });
     $('clore').disabled = false;
-    if (S.doc !== d0) return;
-    if (!ok) { if (src.value !== d0.saved) setText(d0.saved); paintState(); paintEdition(); return; }
-    paintEdition();
-    toast(clos ? 'Projet rouvert' : 'Projet clos', 'ok');
+    if (r.error) { toast('Rien n’a changé : ' + r.error, 'bad'); return; }
+    if (S.doc === d0) await openFile(d0.path, { reload: true });
+    load();
+    if (r.index?.ran && !r.index.ok) toast('C’est fait. Les index ne sont pas à jour : ' + r.index.message, 'warn');
+    else toast(clos ? 'Projet rouvert' : 'Projet clos', 'ok');
   }
   function ecrire(on) {
     S.edition = on;

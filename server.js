@@ -40,6 +40,7 @@
      /local/bureau           what the Bureau shows: the latest point du jour, the open points of the active projects, questions, comments (GET)
      /local/outbox           the files that wait for your validation (statut: a-valider), with the file each fiche describes (GET)
      /local/outbox/valider   validates files: their type's end status and maj today in the header (POST, local pages only)
+     /local/projet           closes or reopens a project, by systeme/scripts/projet.py (POST { chemin, action: clore | rouvrir }, local pages only)
      /local/routines         the routines of systeme/routines.md, their levels and models, and their passages from journal/routines.jsonl (GET)
      /local/routines/regler  writes a routine's time, state or ceiling in systeme/routines.md, its level in systeme/modeles.md (POST, local pages only)
      /local/reglages         the tables of systeme/metadonnees.md, the socle's and this workspace's, and how much each is used (GET)
@@ -731,7 +732,7 @@ function listFilesForMe() {
     files.push(f);
     const parts = f.p.split('/'); for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
   }
-  return { ...all, files, dirs: all.dirs.filter(d => dirs.has(d)), caches, projet: projectStatuses(workspaceRoot()) };
+  return { ...all, files, dirs: all.dirs.filter(d => dirs.has(d)), caches, projet: fs.existsSync(path.join(workspaceRoot(), 'systeme', 'scripts', 'projet.py')) ? projectStatuses(workspaceRoot()) : undefined };
 }
 /* a search in the text of every Markdown and text file: accents and case do not count */
 const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1739,6 +1740,19 @@ async function validerOutbox({ chemins }) {
   return { ok: true, chemins: rep.chemins, ramenes: rep.ramenes || [], restes: rep.restes || [], index };
 }
 
+/* « Clore le projet », « Rouvrir le projet »: the socle does it (systeme/scripts/projet.py), as the agent does without the
+   interface. A plugin that shows projects calls this route too. An older socle has no such script: no button. */
+async function changerProjet({ chemin, action }) {
+  if (action !== 'clore' && action !== 'rouvrir') throw httpError(400, 'Action inconnue : clore ou rouvrir');
+  const t = editorTarget(chemin), root = workspaceRoot();
+  if (!/^projets\/[^/]+\.md$/.test(t.rel) || generatedFile(t.rel)) throw httpError(400, 'Ce n’est pas la fiche d’un projet');
+  if (!fs.existsSync(path.join(root, 'systeme', 'scripts', 'projet.py'))) throw httpError(409, 'Mets d’abord à jour ton AIOS : il ne sait pas encore clore un projet');
+  const r = await scriptSocle(root, 'projet.py', [action, t.rel, '--json']);
+  let rep; try { rep = JSON.parse(r.out); } catch (_) { throw httpError(500, 'projet.py n’a pas répondu : ' + (r.err || r.out).slice(0, 300)); }
+  if (r.code || rep.erreur) throw httpError(400, rep.erreur || r.err || 'projet.py a échoué');
+  return { ok: true, ...rep, index: rep.change ? await runIndex(root) : { ran: false } };
+}
+
 /* ---------------------------- REGLAGES: the settings page (reglages/) ----------------------------
    AIOS: the Réglages tab reads systeme/metadonnees.md (the socle's tables, read only, and those of « Ce workspace »),
    with how much each domain, type, status, field and skill family is used, then applies a list of gestures. It rewrites
@@ -2533,6 +2547,10 @@ const server = http.createServer(async (req, res) => {
     if (post && p2 === '/local/outbox/valider') {
       let q; try { q = JSON.parse(await readBody(req) || '{}'); } catch (e) { return sendJson(res, { error: e.status ? e.message : 'le corps de la requête n’est pas du JSON' }, e.status || 400); }
       try { return sendJson(res, await validerOutbox(q)); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); }
+    }
+    if (post && p2 === '/local/projet') {
+      let q; try { q = JSON.parse(await readBody(req) || '{}'); } catch (e) { return sendJson(res, { error: e.status ? e.message : 'le corps de la requête n’est pas du JSON' }, e.status || 400); }
+      try { return sendJson(res, await changerProjet(q)); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); }
     }
     if (post && p2 === '/local/competences/retour') {
       let q; try { q = JSON.parse(await readBody(req) || '{}'); } catch (e) { return sendJson(res, { error: e.status ? e.message : 'le corps de la requête n’est pas du JSON' }, e.status || 400); }
