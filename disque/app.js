@@ -249,7 +249,7 @@
     const teinte = couleurIci();
     $('echelle').innerHTML = fil.map((f, i) => {
       const ici = i === n - 1;
-      return `<button type="button" data-niveau="${i}"${ici ? ' aria-current="step"' : ''} style="color:${ici ? '#E6F1EF' : '#9DB0AC'}"><span class="pt" aria-hidden="true"><i style="color:${i === 0 ? '#F2FBF9' : teinte}"></i></span><span class="num">${i + 1}</span>${esc(i === 0 ? 'La carte' : f.nom)}</button>`;
+      return `<button type="button" data-niveau="${i}"${ici ? ' aria-current="step"' : ''} style="color:${ici ? '#F8FCFB' : '#CBD8D5'}"><span class="pt" aria-hidden="true"><i style="color:${i === 0 ? '#F2FBF9' : teinte}"></i></span><span class="num">${i + 1}</span>${esc(i === 0 ? 'La carte' : f.nom)}</button>`;
     }).join('');
     $('legende').innerHTML = v === 'carte' ? d.enfants.filter(e => e.domaine).map(e => `<span><i style="background:${e.couleur};box-shadow:0 0 6px ${e.couleur}"></i>${esc(e.nom)}</span>`).join('') + '<span class="aide">· centre = AGENTS.md · 1er anneau = domaines · 2e = index · bord = activité de la semaine</span>'
       : v === 'dossiers' ? '<span class="aide">dedans = index · dehors = fraîcheur (vif = cette semaine)</span>'
