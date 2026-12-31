@@ -2148,7 +2148,7 @@ function orbiteArbre() {
   };
   const enfants = domaines.map((d, i) => dossier('domaines/' + d.id, d.id, ORBITE_COULEURS[i % ORBITE_COULEURS.length], { d: d.couvre, ro: 'routers/' + d.id + '.md', domaine: 1 }))
     .concat(dirs.filter(d => !d.includes('/') && !ORBITE_HORS.has(d) && index.has(d)).map(d => dossier(d, d, ORBITE_NEUTRE)))
-    .filter(x => x.domaine || x.w[0] > 0);   /* an empty domain stays on the map: it is there to be filled */
+    .filter(x => x.w[0] > 0);   /* an empty domain is not drawn: it shows up with its first fiche */
   const racine = { n: 'AGENTS.md', c: '', col: '#F2FBF9', k: enfants, f: [], w: [0, 0] };
   for (const k of enfants) { racine.w[0] += k.w[0]; racine.w[1] += k.w[1]; }
   let skills = []; try { skills = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(root, 'skills', e.name, 'SKILL.md'))).map(e => e.name).sort(); } catch (_) { }
